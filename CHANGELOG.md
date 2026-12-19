@@ -15,8 +15,25 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - CI uploads the built executables as a workflow artifact.
 - `SECURITY.md`, `CONTRIBUTING.md`, issue forms and a pull request template.
 
+### Fixed
+
+- `REG_EXPAND_SZ` registry values (such as browser commands using `%ProgramFiles%`)
+  are now expanded before use.
+- Unquoted browser commands whose path contains spaces are parsed correctly.
+- `uninstall` and re-`install` now wait for the order keeper to exit instead of
+  sleeping a fixed 150 ms, so it can no longer rewrite the New-menu cache
+  after cleanup.
+- `install` validates the browser (and makes `--browser` paths absolute) before
+  writing anything, and starts the order keeper only after registration succeeds.
+- An existing machine-wide New-menu entry (for example from a real Office
+  install) is now respected, not only per-user ones.
+
 ### Changed
 
+- The order keeper no longer has a `wscript.exe` / `.vbs` fallback, which looked
+  like persistence malware to antivirus heuristics and depends on VBScript.
+  It now runs only from `office-web-icons-watch.exe` next to the main exe;
+  without it, `install` says so and everything else still works.
 - README and Turkish README redesigned; the size badge now matches the real
   binary size.
 - GitHub Actions bumped to Node 24 based major versions.
