@@ -5,11 +5,15 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -19,10 +23,72 @@ jobs:
         run: cargo fmt --check
 
       - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --all-targets --locked -- -D warnings
 
       - name: Tests
         run: cargo test --release --locked
 
       - name: Build
         run: cargo build --release --locked
+
+      # Real Windows VM: exercise the actual registry and process code paths.
+      # notepad.exe stands in for the browser so the test does not depend on
+      # which browsers the runner image ships.
+      - name: Smoke test (install, status, uninstall)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path target/release/office-web-icons.exe).Path
+          $opener = "$env:SystemRoot\System32\notepad.exe"
+          $data = "$env:LOCALAPPDATA\OfficeWebIcons"
+
+          function Assert($ok, $msg) { if (-not $ok) { throw "ASSERT FAILED: $msg" } else { Write-Host "ok: $msg" } }
+          function Run($args_) { $out = & $exe @args_ 2>&1 | Out-String; Write-Host $out; Assert ($LASTEXITCODE -eq 0) "exit 0 for '$($args_ -join ' ')'"; $out }
+
+          # install twice: must be idempotent
+          Run @('install', '--browser', $opener) | Out-Null
+          Run @('install', '--browser', $opener) | Out-Null
+
+          foreach ($f in 'Word.ico','Excel.ico','PowerPoint.ico','Templates\Blank.docx','Templates\Blank.xlsx','Templates\Blank.pptx') {
+            Assert (Test-Path "$data\$f") "file written: $f"
+          }
+          foreach ($p in 'WordWeb.Document','ExcelWeb.Sheet','PowerPointWeb.Slide') {
+            $cmd = (Get-ItemProperty "HKCU:\Software\Classes\$p\shell\open\command").'(default)'
+            Assert ($cmd -like "*notepad.exe*%1*") "$p opener command: $cmd"
+            Assert (Test-Path "HKCU:\Software\Classes\$p\DefaultIcon") "$p has DefaultIcon"
+          }
+          foreach ($e in '.docx','.xlsx','.pptx') {
+            $tpl = (Get-ItemProperty "HKCU:\Software\Classes\$e\ShellNew").FileName
+            Assert ($tpl -like "$data\Templates\Blank$e") "$e ShellNew points at our template"
+          }
+          Assert ((Get-ItemProperty 'HKCU:\Software\Classes\.docx').'(default)' -eq 'WordWeb.Document') ".docx default is Word (Web)"
+          Assert ($null -ne (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').OfficeWebIconsOrder) "sign-in order keeper registered"
+
+          Start-Sleep -Seconds 2
+          Assert ($null -ne (Get-Process office-web-icons-watch -ErrorAction SilentlyContinue)) "order keeper is running"
+
+          $status = Run @('status')
+          Assert ($status -match '\[ok\] Word \(Web\)') "status reports Word (Web)"
+          Assert ($status -match '\[ok\] New menu entries: 3/3') "status reports New menu entries 3/3"
+
+          # uninstall must remove everything it created
+          Run @('uninstall') | Out-Null
+          Start-Sleep -Seconds 2
+          Assert (-not (Test-Path $data)) "data folder removed"
+          foreach ($p in 'WordWeb.Document','ExcelWeb.Sheet','PowerPointWeb.Slide') {
+            Assert (-not (Test-Path "HKCU:\Software\Classes\$p")) "$p removed"
+          }
+          foreach ($e in '.docx','.xlsx','.pptx') {
+            Assert (-not (Test-Path "HKCU:\Software\Classes\$e\ShellNew")) "$e ShellNew removed"
+          }
+          Assert ($null -eq (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').OfficeWebIconsOrder) "Run entry removed"
+          Assert ($null -eq (Get-Process office-web-icons-watch -ErrorAction SilentlyContinue)) "order keeper stopped"
+
+      - name: Upload executables
+        uses: actions/upload-artifact@v7
+        with:
+          name: office-web-icons-windows-x64
+          path: |
+            target/release/office-web-icons.exe
+            target/release/office-web-icons-watch.exe
+          retention-days: 14
