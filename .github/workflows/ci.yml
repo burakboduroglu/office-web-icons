@@ -62,14 +62,15 @@ jobs:
             Assert ($tpl -like "$data\Templates\Blank$e") "$e ShellNew points at our template"
           }
           Assert ((Get-ItemProperty 'HKCU:\Software\Classes\.docx').'(default)' -eq 'WordWeb.Document') ".docx default is Word (Web)"
-          Assert ($null -ne (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').OfficeWebIconsOrder) "sign-in order keeper registered"
-
+          # the order keeper is opt-in: a plain install must not start a background process
+          Assert ($null -eq (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').OfficeWebIconsOrder) "no sign-in entry without --keep-order"
           Start-Sleep -Seconds 2
-          Assert ($null -ne (Get-Process office-web-icons-watch -ErrorAction SilentlyContinue)) "order keeper is running"
+          Assert ($null -eq (Get-Process office-web-icons-watch -ErrorAction SilentlyContinue)) "no background helper without --keep-order"
 
           $status = Run @('status')
           Assert ($status -match '\[ok\] Word \(Web\)') "status reports Word (Web)"
           Assert ($status -match '\[ok\] New menu entries: 3/3') "status reports New menu entries 3/3"
+          Assert ($status -match 'order keeper: off') "status reports the order keeper as off"
 
           # uninstall must remove everything it created
           Run @('uninstall') | Out-Null
@@ -82,7 +83,24 @@ jobs:
             Assert (-not (Test-Path "HKCU:\Software\Classes\$e\ShellNew")) "$e ShellNew removed"
           }
           Assert ($null -eq (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').OfficeWebIconsOrder) "Run entry removed"
-          Assert ($null -eq (Get-Process office-web-icons-watch -ErrorAction SilentlyContinue)) "order keeper stopped"
+
+          # opt-in order keeper: install --keep-order, then uninstall must stop and remove it
+          Run @('install', '--browser', $opener, '--keep-order') | Out-Null
+          Assert ($null -ne (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').OfficeWebIconsOrder) "sign-in entry registered with --keep-order"
+          Start-Sleep -Seconds 2
+          Assert ($null -ne (Get-Process office-web-icons-watch -ErrorAction SilentlyContinue)) "order keeper is running with --keep-order"
+          $keep = Run @('status')
+          Assert ($keep -match '\[ok\] New-menu order keeper: running') "status reports the order keeper as running"
+          # a plain re-install switches it back off
+          Run @('install', '--browser', $opener) | Out-Null
+          Start-Sleep -Seconds 2
+          Assert ($null -eq (Get-Process office-web-icons-watch -ErrorAction SilentlyContinue)) "plain install stops the keeper"
+          Run @('install', '--browser', $opener, '--keep-order') | Out-Null
+          Run @('uninstall') | Out-Null
+          Start-Sleep -Seconds 2
+          Assert ($null -eq (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').OfficeWebIconsOrder) "Run entry removed after --keep-order"
+          Assert ($null -eq (Get-Process office-web-icons-watch -ErrorAction SilentlyContinue)) "order keeper stopped after --keep-order"
+          Assert (-not (Test-Path $data)) "data folder removed after --keep-order"
 
       - name: Upload executables
         uses: actions/upload-artifact@v7
