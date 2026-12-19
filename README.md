@@ -71,7 +71,7 @@ office-web-icons.exe install --browser "C:\Program Files\Mozilla Firefox\firefox
 `install` detects your default browser automatically; use `--browser <path>` to open Office files in a different one.
 
 ```text
-office-web-icons 0.1.0
+office-web-icons 0.1.1
 [ok] icon folder: C:\Users\you\AppData\Local\OfficeWebIcons (3/3 icons, 3/3 templates)
 [ok] Word (Web) (WordWeb.Document)
       .docx ours (user choice)
