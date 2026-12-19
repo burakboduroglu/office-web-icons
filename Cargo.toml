@@ -1,0 +1,29 @@
+[package]
+name = "office-web-icons"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Give Office files their real Word/Excel/PowerPoint icons on Windows without installing Office"
+license = "MIT"
+repository = "https://github.com/burakboduroglu/office-web-icons"
+readme = "README.md"
+default-run = "office-web-icons"
+
+[lib]
+name = "office_web_icons"
+path = "src/lib.rs"
+
+[[bin]]
+name = "office-web-icons"
+path = "src/main.rs"
+
+[[bin]]
+name = "office-web-icons-watch"
+path = "src/bin/office-web-icons-watch.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

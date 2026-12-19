@@ -1,0 +1,7 @@
+/target
+/dist
+*.pdb
+*.exe
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Tests
+        run: cargo test --release --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/office-web-icons.exe dist/
+          Copy-Item target/release/office-web-icons-watch.exe dist/
+          Copy-Item README.md, README.tr.md, LICENSE dist/
+          Compress-Archive -Path dist/* -DestinationPath office-web-icons-windows-x64.zip
+          Copy-Item target/release/office-web-icons.exe, target/release/office-web-icons-watch.exe .
+          Get-FileHash office-web-icons.exe, office-web-icons-watch.exe, office-web-icons-windows-x64.zip -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+            Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            office-web-icons.exe
+            office-web-icons-watch.exe
+            office-web-icons-windows-x64.zip
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            office-web-icons-windows-x64.zip
+            office-web-icons.exe
+            office-web-icons-watch.exe
+            SHA256SUMS.txt
+          generate_release_notes: true
