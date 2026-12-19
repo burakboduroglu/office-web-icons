@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-19
+
 ### Changed
 
 - The New-menu order keeper is now **opt-in** (`install --keep-order`). Testing on
