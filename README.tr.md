@@ -1,46 +1,34 @@
-<p align="center">
-  <img src="docs/word.png" width="88" alt="Word simgesi">
-  <img src="docs/excel.png" width="88" alt="Excel simgesi">
-  <img src="docs/powerpoint.png" width="88" alt="PowerPoint simgesi">
-</p>
+<div align="center">
 
-<h1 align="center">office-web-icons</h1>
+<img src="assets/logo.svg" alt="office-web-icons logosu" width="140">
 
-<p align="center">
-  <strong>Microsoft Office kurmadan, Office dosyalarına gerçek Word / Excel / PowerPoint simgelerini verin.</strong>
-</p>
+# office-web-icons
 
-<p align="center">
-  Türkçe · <a href="README.md">English</a>
-</p>
+**Office kurmadan, Office dosyalarına gerçek Word, Excel ve PowerPoint simgelerini verin.**
 
-<p align="center">
-  <img alt="Rust, sıfır bağımlılık" src="https://img.shields.io/badge/Rust-s%C4%B1f%C4%B1r%20ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-000000?logo=rust">
-  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows%2010%20%7C%2011-x64-0078D6?logo=windows">
-  <img alt="Tek exe, ~420 KB" src="https://img.shields.io/badge/exe-~420%20KB-brightgreen">
-  <img alt="MIT Lisansı" src="https://img.shields.io/badge/lisans-MIT-blue">
-</p>
+[English](README.md) · [Türkçe](README.tr.md)
+
+[![CI](https://img.shields.io/github/actions/workflow/status/burakboduroglu/office-web-icons/ci.yml?branch=main&label=ci&style=flat-square)](https://github.com/burakboduroglu/office-web-icons/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/burakboduroglu/office-web-icons?style=flat-square)](https://github.com/burakboduroglu/office-web-icons/releases/latest)
+[![Lisans](https://img.shields.io/github/license/burakboduroglu/office-web-icons?style=flat-square)](LICENSE)
+
+![Rust](https://img.shields.io/badge/Rust-s%C4%B1f%C4%B1r_ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-000?style=flat-square&logo=rust)
+![Windows](https://img.shields.io/badge/Windows-10_%7C_11_x64-000?style=flat-square&logo=windows)
+![Boyut](https://img.shields.io/badge/exe-~290_KB-000?style=flat-square)
+
+<img src="docs/word.png" width="72" alt="Word simgesi">
+<img src="docs/excel.png" width="72" alt="Excel simgesi">
+<img src="docs/powerpoint.png" width="72" alt="PowerPoint simgesi">
+
+</div>
 
 ---
 
-## Sorun
+## Nedir?
 
-Bilgisayarda masaüstü Office yüklü değilse Windows `.docx`, `.xlsx` ve `.pptx` dosyalarının ne olduğunu bilemez. Bu dosyaları genellikle tarayıcı açar; bir süre sonra Explorer'daki tüm Word, Excel ve PowerPoint belgeleri Chrome simgesiyle görünmeye başlar.
+Masaüstü Office yüklü değilse Windows `.docx`, `.xlsx` ve `.pptx` dosyalarının ne olduğunu bilemez. Bu dosyaları tarayıcı açar hale gelir ve Explorer'daki tüm Word, Excel ve PowerPoint belgeleri Chrome simgesiyle görünür.
 
-Ofis dosyalarını tarayıcıda açmaya devam etmek isteyen hafif kurulumlar için bu can sıkıcı bir durumdur.
-
-## Çözüm
-
-`office-web-icons`, bağımlılığı olmayan küçük bir Rust komut satırı aracıdır. Tarayıcıyı açıcı olarak korurken Office dosyalarına doğru simgelerini verir:
-
-- Resmi Word, Excel ve PowerPoint belge simgeleriyle boş şablonları `%LOCALAPPDATA%\OfficeWebIcons` klasörüne yazar
-- Kullanıcı bazında üç web işleyicisi kaydeder: **Word (Web)**, **Excel (Web)** ve **PowerPoint (Web)** — bunlar dosyayı yalnızca tarayıcıyla açar
-- `.docx` / `.doc`, `.xlsx` / `.xls` ve `.pptx` / `.ppt` uzantılarını bu işleyicilere bağlar
-- Explorer'ın sağ tık **Yeni** menüsüne **Word Document (Web)**, **Excel Worksheet (Web)** ve **PowerPoint Presentation (Web)** girdilerini ekler; bunlar gerçek, boş Office dosyaları oluşturur. Bu araç tarafından eklenmemiş mevcut Yeni menü girdilerine dokunulmaz.
-- Bu Yeni menü girdilerini **Word → Excel → PowerPoint** sırasında tutar. Bunun için küçük bir oturum açılış yardımcısı kullanılır (`office-web-icons-watch.exe`; yalnızca tek exe kullanıyorsanız ana exe'nin kendisi `watch` kipinde çalışır)
-- Explorer'ı `SHChangeNotify` ile yeniler
-
-Office kurulumu yok. Yönetici izni yok. Bağımlılık yok. Yükleyici yok. Her şey kullanıcı bazında tutulur; yalnızca küçük `.exe` dosyaları vardır.
+`office-web-icons`, bunu düzelten ve tarayıcıyı açıcı olarak koruyan, bağımlılığı olmayan küçük bir Rust komut satırı aracıdır. Her şey kullanıcı profilinizde tutulur: yönetici izni yok, yükleyici yok, Office yok.
 
 | Dosyalar | İşleyici | Simge |
 | --- | --- | --- |
@@ -48,7 +36,30 @@ Office kurulumu yok. Yönetici izni yok. Bağımlılık yok. Yükleyici yok. Her
 | `.xlsx`, `.xls` | Excel (Web) | <img src="docs/excel.png" width="20" alt=""> Excel çalışma kitabı |
 | `.pptx`, `.ppt` | PowerPoint (Web) | <img src="docs/powerpoint.png" width="20" alt=""> PowerPoint sunusu |
 
-## Kullanım
+## Öne çıkanlar
+
+| Özellik | Nasıl çalışır? |
+| --- | --- |
+| **Gerçek simgeler** | Çok boyutlu (16–256 px) Word, Excel ve PowerPoint `.ico` dosyaları `%LOCALAPPDATA%\OfficeWebIcons` klasörüne yazılır. |
+| **Kullanıcı bazında, yönetici yok** | Her şey `HKCU` ve profilinizde durur. Sistem genelinde değişiklik, servis ya da sürücü yoktur. |
+| **Tarayıcı açıcı olarak kalır** | Üç küçük işleyici (Word (Web), Excel (Web), PowerPoint (Web)) dosyayı tarayıcınızla açar. |
+| **Sağ tık Yeni menüsü** | Word Document, Excel Worksheet ve PowerPoint Presentation girdilerini ekler; gerçek, boş Office dosyaları oluşturur. Başka uygulamaların girdilerine dokunulmaz. |
+| **Kararlı menü sırası** | Küçük bir yardımcı, Explorer önbelleği yeniden kurduğunda sırayı Word, Excel, PowerPoint olarak korur. |
+| **Korumalı anahtarlara dokunmaz** | Windows'un `UserChoice` varsayılan uygulama anahtarları değiştirilmez. Tek elle adım aşağıda anlatılıyor. |
+| **Temiz kaldırma** | `uninstall` oluşturduğu her şeyi siler; CI bunu gerçek bir Windows runner'ında doğrular. |
+| **Doğrulanabilir indirmeler** | Sürümler `SHA256SUMS.txt` ve GitHub build provenance attestation ile gelir. |
+
+## Kurulum
+
+[Son sürümden](../../releases/latest) `office-web-icons-windows-x64.zip` dosyasını indirin ve **kalıcı** bir klasöre çıkarın (örneğin `%LOCALAPPDATA%\Programs\office-web-icons`). Zip içinde `office-web-icons.exe`, yardımcı `office-web-icons-watch.exe`, iki README ve lisans bulunur. Ardından:
+
+```powershell
+.\office-web-icons.exe install
+```
+
+`office-web-icons-watch.exe` dosyasını ana exe'nin yanında tutun. Yeni menü sırasını koruyan yardımcı odur; yoksa diğer her şey çalışır ama `install` sıra koruyucunun başlatılmadığını söyler. Dosyaları sonradan taşırsanız `install` komutunu yeni konumdan tekrar çalıştırın.
+
+### Kullanım
 
 ```text
 office-web-icons.exe install
@@ -57,9 +68,7 @@ office-web-icons.exe uninstall
 office-web-icons.exe install --browser "C:\Program Files\Mozilla Firefox\firefox.exe"
 ```
 
-`install` varsayılan tarayıcıyı otomatik bulur. Office dosyalarının farklı bir tarayıcıda açılmasını isterseniz `--browser <yol>` kullanın.
-
-Örnek `status` çıktısı:
+`install` varsayılan tarayıcıyı otomatik bulur; Office dosyalarını farklı bir tarayıcıda açmak için `--browser <yol>` kullanın.
 
 ```text
 office-web-icons 0.1.0
@@ -78,42 +87,25 @@ office-web-icons 0.1.0
 [ok] New-menu order keeper: running, starts at sign-in
 ```
 
-> Simge hemen yenilenmediyse Dosya Gezgini'nde **F5**'e basın.
+Simge hemen yenilenmediyse Dosya Gezgini'nde **F5**'e basın.
 
-## Sağ tık → Yeni menüsü
+### İndirmeyi doğrulayın
 
-`install`, Explorer'ın **Yeni** menüsüne üç girdi ekler:
+Exe dosyaları kod imzalı değildir (sertifika ücretlidir, bu araç ücretsizdir), bu yüzden SmartScreen ilk çalıştırmada uyarabilir: **Ek bilgi, ardından Yine de çalıştır** seçin ya da kaynaktan derleyin. İndirdiğiniz dosyanın bu reponun CI çıktısı olduğunu doğrulamak için:
 
-| Yeni menü girdisi | Oluşturduğu dosya |
-| --- | --- |
-| Word Document (Web) | `Blank.docx` kopyası (geçerli, boş bir Word belgesi) |
-| Excel Worksheet (Web) | `Blank.xlsx` kopyası (geçerli, boş bir Excel çalışma kitabı) |
-| PowerPoint Presentation (Web) | `Blank.pptx` kopyası (geçerli, boş bir PowerPoint sunusu) |
+```powershell
+# aynı sürümdeki SHA256SUMS.txt ile karşılaştırın
+Get-FileHash .\office-web-icons.exe -Algorithm SHA256
 
-Boş dosyalar `%LOCALAPPDATA%\OfficeWebIcons\Templates` klasöründe durur (`Blank.docx`, `Blank.xlsx`, `Blank.pptx`) ve `HKCU\Software\Classes\.docx|.xlsx|.pptx\ShellNew` altında `FileName` değeri ile `OfficeWebIcons=1` işaretçisi olarak kaydedilir. Bu dosya türlerinden birinde bu araç tarafından oluşturulmamış bir `ShellNew` girdisi zaten varsa o girdiye dokunulmaz.
-
-Menü sonunda şu sırada görünür:
-
-```text
-Klasör
-Kısayol
-Bit eşlem resmi
-Metin Belgesi
-Word Document (Web)
-Excel Worksheet (Web)
-PowerPoint Presentation (Web)
-Sıkıştırılmış (zipli) klasör
+# imzalı build provenance doğrulaması (GitHub CLI gerekir)
+gh attestation verify .\office-web-icons.exe --repo burakboduroglu/office-web-icons
 ```
 
-Windows, Yeni menüsünü tek kullanımlık bir önbellekte tutar (`HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Discardable\PostSetup\ShellNew\Classes`) ve bu önbelleği zaman zaman alfabetik olarak yeniden oluşturur — örneğin Explorer yeniden başladığında. Bu durumda uzantılar `.docx`, `.pptx`, `.xlsx` sırasına girer ve istenen sıra bozulur. Küçük bir yardımcı bu anahtarı izler; Explorer önbelleği her yeniden kurduğunda değeri `.zzz`, `.docx`, `.xlsx`, `.pptx` ve kalan girdiler sırasıyla yeniden yazar. Menüde görünmeyen `.zzz` çapası sayesinde Explorer'ın yerleşik **Metin Belgesi** girdisi Word'ün önünde kalır.
-
-Yardımcı, sürüm zip'indeki `office-web-icons-watch.exe` dosyasıdır. Bu dosya ana exe'nin yanında yoksa `install` bunun yerine `office-web-icons.exe watch` komutunu kullanır; yani tek exe kendi başına da eksiksiz çalışır. Oturum açılışında başlamak için `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\OfficeWebIconsOrder` altına kaydolur, kayıt defteri bildirimini bekleyerek boşta durur (sürekli yoklama yapmaz, yalnızca birkaç MB RAM kullanır) ve `uninstall` sinyal verdiğinde çıkar.
+Bir antivirüs yanlış pozitif verirse lütfen [issue açın](../../issues/new/choose).
 
 ## Tek seferlik "Her zaman" adımı
 
-Windows, her dosya türü için mevcut varsayılan uygulamayı korur (`UserChoice` / `UserChoiceLatest`). Bir dosya türü başka bir uygulamaya kilitliyse — örneğin `.docx` Chrome ile açılıyorsa — araç bu korumalı kayıt anahtarına **dokunmaz**.
-
-Bunun yerine `install` şöyle bir uyarı verir:
+Windows her dosya türü için mevcut varsayılan uygulamayı korur. Bir tür zaten başka bir uygulamaya kilitliyse (örneğin `.docx` Chrome ile açılıyorsa) araç bu anahtara **dokunmaz**; bunun yerine `install` bunu bildirir:
 
 ```text
 [!] Windows protects the current default app for these file types,
@@ -124,58 +116,19 @@ Bunun yerine `install` şöyle bir uyarı verir:
       select the "(Web)" app -> Always
 ```
 
-Kilitli her dosya türü için bunu bir kez yapmanız yeterli:
+Kilitli her tür için bir kez yapın: `.docx` dosyasına sağ tıklayın, **Birlikte aç**, **Başka bir uygulama seç**, **Word (Web)**, ardından **Her zaman**. Ya da **Ayarlar, Uygulamalar, Varsayılan uygulamalar, Dosya türüne göre varsayılanları seç** yolunu kullanın. Windows'un bir programa otomatikleştirmeye izin vermediği tek adım budur.
 
-1. Bir `.docx` dosyasına sağ tıklayın → **Birlikte aç** → **Başka bir uygulama seç**
-2. **Word (Web)** seçeneğini seçin
-3. **Her zaman** düğmesine basın
+## Sağ tık Yeni menüsü
 
-Alternatif olarak **Ayarlar → Uygulamalar → Varsayılan uygulamalar → Dosya türüne göre varsayılanları seç** yolundan `.docx` için **Word (Web)** seçebilirsiniz.
+| Yeni menü girdisi | Oluşturduğu dosya |
+| --- | --- |
+| Word Document (Web) | `Blank.docx` kopyası (geçerli, boş bir Word belgesi) |
+| Excel Worksheet (Web) | `Blank.xlsx` kopyası (geçerli, boş bir Excel çalışma kitabı) |
+| PowerPoint Presentation (Web) | `Blank.pptx` kopyası (geçerli, boş bir PowerPoint sunusu) |
 
-Bundan sonra dosya Word simgesiyle görünür ve yine tarayıcıda açılmaya devam eder. Windows'un tasarımı gereği otomatikleştirilemeyen tek adım budur.
+Boş dosyalar `%LOCALAPPDATA%\OfficeWebIcons\Templates` klasöründe durur. Bir dosya türünde bu araç tarafından oluşturulmamış bir `ShellNew` girdisi zaten varsa (gerçek bir Office kurulumunun makine geneli girdisi dahil) ona dokunulmaz.
 
-## Kurulum
-
-### Hazır exe'leri indir
-
-[Releases](../../releases/latest) sayfasından `office-web-icons-windows-x64.zip` dosyasını indirin ve kalıcı bir klasöre çıkarın (örneğin `%LOCALAPPDATA%\Programs\office-web-icons`). Zip içinde `office-web-icons.exe`, yardımcı `office-web-icons-watch.exe`, `README.md`, `README.tr.md` ve `LICENSE` bulunur. Ardından çalıştırın:
-
-```powershell
-.\office-web-icons.exe install
-```
-
-Yalnızca `office-web-icons.exe` dosyasını indirdiyseniz (veya `office-web-icons-watch.exe` yanında değilse) bu da sorun değildir: `install`, ana exe'yi kendisi `watch` kipinde başlatır ve oturum açılışı için bu komutu kaydeder. Oturum açılışında bu komut, şablonların yanına yazılan küçük `watch-hidden.vbs` başlatıcısı üzerinden gizli başlatılır; konsol penceresi görünmez.
-
-Oturum açılış yardımcısı, exe dosya(lar)ının bulunduğu klasörden çalışır; dosyaları sonradan taşırsanız `install` komutunu yeni konumdan tekrar çalıştırın.
-
-Exe dosyaları kod imzalı değildir (sertifika ücretlidir, bu küçük ve ücretsiz bir araçtır), bu yüzden SmartScreen ilk çalıştırmada uyarabilir. **Ek bilgi → Yine de çalıştır** seçeneğini kullanın veya kaynaktan kendiniz derleyin. İndirdiğiniz dosyanın bu reponun CI çıktısı olduğunu doğrulamak için:
-
-```powershell
-# aynı release'teki SHA256SUMS.txt ile karşılaştırın
-Get-FileHash .\office-web-icons.exe -Algorithm SHA256
-
-# imzalı build provenance doğrulaması (GitHub CLI gerekir)
-gh attestation verify .\office-web-icons.exe --repo burakboduroglu/office-web-icons
-```
-
-Bir antivirüs yanlış pozitif verirse lütfen issue açın.
-
-### Kaynaktan derle
-
-Kararlı bir Rust araç zinciri gerekir. Üçüncü taraf crate yoktur.
-
-```powershell
-cargo build --release
-.\target\release\office-web-icons.exe install
-```
-
-`cargo build --release` hem `target\release\office-web-icons.exe` hem de yardımcı `target\release\office-web-icons-watch.exe` dosyasını üretir.
-
-Testler:
-
-```powershell
-cargo test --release
-```
+Windows Yeni menüsünü tek kullanımlık bir önbellekte tutar ve bunu zaman zaman alfabetik yeniden kurar; bu da uzantıları `.docx`, `.pptx`, `.xlsx` sırasına sokar. Yardımcı bu önbelleği izler ve Explorer yeniden kurduğunda değeri `.zzz`, `.docx`, `.xlsx`, `.pptx` ve kalan girdiler sırasıyla yeniden yazar. Menüde görünmeyen `.zzz` çapası, Explorer'ın yerleşik **Metin Belgesi** girdisini Word'ün önünde tutar. Yardımcı kayıt defteri bildirimini bekleyerek boşta durur (yoklama yok, birkaç MB RAM), oturum açılışında `HKCU\...\Run\OfficeWebIconsOrder` ile başlar ve `uninstall` sinyal verince çıkar.
 
 ## Kaldırma
 
@@ -183,38 +136,48 @@ cargo test --release
 .\office-web-icons.exe uninstall
 ```
 
-Bu komut yardımcıyı durdurur, oturum açılış kaydını siler, Word/Excel/PowerPoint girdilerini Yeni menü önbelleğinden temizler; simge dosyalarını, boş şablonları, üç ProgID'yi, web işleyicilerini, yetenek kayıtlarını ve uzantı varsayılanlarını kaldırır. Ardından program klasörünü silebilirsiniz.
+Yardımcıyı durdurur, oturum açılış kaydını siler, Yeni menü önbelleğini temizler; simgeleri, şablonları, ProgID'leri, işleyicileri, yetenek kayıtlarını ve uzantı varsayılanlarını kaldırır. Ardından program klasörünü silebilirsiniz.
 
-Eğer **Word (Web)** (veya Excel/PowerPoint) seçeneğini varsayılan yaptıysanız Windows, korumalı bu seçimi kaldırılan işleyiciye işaret eder şekilde tutabilir. **Ayarlar → Uygulamalar → Varsayılan uygulamalar** bölümünden yeni bir varsayılan seçin ya da `install` komutunu tekrar çalıştırın. `uninstall` bu durumda sizi uyarır.
+**Word (Web)** (veya Excel / PowerPoint) varsayılan yapıldıysa Windows korumalı bu seçimi kaldırılan işleyiciye işaret eder şekilde tutabilir. **Ayarlar, Uygulamalar, Varsayılan uygulamalar** bölümünden yeni bir varsayılan seçin ya da `install` komutunu tekrar çalıştırın; `uninstall` bu durumda sizi uyarır.
 
 ## Nasıl çalışır?
 
-Her şey kullanıcı profilinizde tutulur; yönetici izni gerekmez:
-
 | Konum | Amaç |
 | --- | --- |
-| `%LOCALAPPDATA%\OfficeWebIcons\*.ico` | Word, Excel ve PowerPoint için çok boyutlu simgeler (16–256 px) |
-| `%LOCALAPPDATA%\OfficeWebIcons\Templates\Blank.docx/.xlsx/.pptx` | Yeni menü girdilerinin kullandığı boş Office dosyaları |
-| `HKCU\Software\Classes\WordWeb.Document` (ve `ExcelWeb.Sheet`, `PowerPointWeb.Slide`) | `DefaultIcon`, tarayıcıyı çalıştıran `shell\open\command` ve `Application*` bilgileri |
+| `%LOCALAPPDATA%\OfficeWebIcons\*.ico` | Word, Excel ve PowerPoint için çok boyutlu simgeler |
+| `%LOCALAPPDATA%\OfficeWebIcons\Templates\` | Yeni menü için boş `.docx`, `.xlsx`, `.pptx` |
+| `HKCU\Software\Classes\WordWeb.Document` (ve `ExcelWeb.Sheet`, `PowerPointWeb.Slide`) | `DefaultIcon`, tarayıcıyı çalıştıran `shell\open\command` ve `Application*` bilgileriyle ProgID'ler |
 | `HKCU\Software\OfficeWeb\<Uygulama>\Capabilities` | Kayıtlı yetenekler ve `FileAssociations` |
-| `HKCU\Software\RegisteredApplications` | **Word (Web)**, **Excel (Web)** ve **PowerPoint (Web)** uygulamalarını Windows'un varsayılan uygulama listelerine ekler |
-| `HKCU\Software\Classes\.<uzantı>` + `OpenWithProgids` | Uzantıları ilişkilendirir ve `(Web)` işleyicisini "Birlikte aç" listesinde gösterir |
-| `HKCU\Software\Classes\.docx/.xlsx/.pptx\ShellNew` | Boş şablona işaret eden `FileName` değeri ve `OfficeWebIcons=1` işaretçisi |
-| `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Discardable\PostSetup\ShellNew\Classes` | Explorer'ın tek kullanımlık Yeni menü önbelleği; `.zzz`, `.docx`, `.xlsx`, `.pptx` ve ardından mevcut girdiler sırasında tutulur |
+| `HKCU\Software\RegisteredApplications` | Üç "(Web)" uygulamasını Windows'un varsayılan uygulama listelerinde gösterir |
+| `HKCU\Software\Classes\.<uzantı>` + `OpenWithProgids` | Uzantıyı ilişkilendirir, işleyiciyi "Birlikte aç" listesinde gösterir |
+| `HKCU\Software\Classes\.docx/.xlsx/.pptx\ShellNew` | Şablona işaret eden `FileName` ve `OfficeWebIcons=1` işaretçisi |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Discardable\PostSetup\ShellNew\Classes` | Explorer'ın tek kullanımlık Yeni menü önbelleği; `.zzz`, `.docx`, `.xlsx`, `.pptx` ve sonra kalanlar sırasıyla tutulur |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\OfficeWebIconsOrder` | Sıra koruyucu yardımcıyı oturum açılışında başlatır |
 
-`install` ve `uninstall`, Explorer'ın değişiklikleri alması için `SHChangeNotify(SHCNE_ASSOCCHANGED)` çağırır. Korumalı `UserChoice` / `UserChoiceLatest` anahtarlarına asla dokunulmaz. Kaldırma sırasında yalnızca bu aracın oluşturduğu üç `ShellNew` anahtarı silinir; yardımcı yalnızca tek kullanımlık ShellNew önbellek değerini yeniden yazar.
+`install` ve `uninstall`, Explorer'ın değişiklikleri alması için `SHChangeNotify(SHCNE_ASSOCCHANGED)` çağırır. Kaldırmada yalnızca bu aracın işaretçisini taşıyan üç `ShellNew` anahtarı silinir.
 
 ## Bilinmesi iyi olanlar
 
-- **Platform:** Windows 10 / 11 x64. Windows 11 üzerinde geliştirildi ve test edildi.
-- **Ne yapmaz:** Office kurmaz, düzenleme özelliği eklemez, dosyanın açılış şeklini değiştirmez — dosyalar yine tarayıcıda açılır. Yalnızca simgeleri, ilişkilendirmeleri ve Yeni menüsünü düzeltir.
-- **Tarayıcı desteği:** Otomatik algılama, varsayılan `http`/`https` işleyicinizi izler; Chrome, Edge, Firefox, Brave, Vivaldi, Opera, Yandex, Waterfox ve LibreWolf tanınır. `--browser` ile herhangi bir tarayıcı exe'si zorlanabilir.
-- **Simgeler:** Word, Excel ve PowerPoint görselleri Microsoft'un resmi Fabric marka simge setinden gelir ve Microsoft'un ticari markası olarak kalır. Bu proje resmi değildir ve Microsoft ile bağlantılı değildir.
-- **Kod lisansı:** [MIT](LICENSE). Microsoft simge görselleri MIT lisansı kapsamında değildir.
+- **Platform:** Windows 10 / 11 x64.
+- **Ne yapmaz:** Office kurmaz, belge göstermez veya düzenlemez, dosyanın açılış şeklini değiştirmez. Tarayıcınızı dosya yoluyla başlatır; yani ne göreceğiniz tarayıcınızın (veya bir tarayıcı eklentisi ya da web uygulamasının) Office dosyalarıyla ne yaptığına bağlıdır. Simgeleri, ilişkilendirmeleri ve Yeni menüsünü düzeltir.
+- **Tarayıcılar:** Otomatik algılama varsayılan `http`/`https` işleyicinizi izler. Chrome, Edge, Firefox, Brave, Vivaldi, Opera, Yandex, Waterfox ve LibreWolf tanınır; `--browser` herhangi bir exe'yi kabul eder.
+- **Simgeler:** Word, Excel ve PowerPoint görselleri Microsoft'un Fabric marka simge setinden gelir ve Microsoft'un ticari markası olarak kalır. Bu proje resmi değildir ve Microsoft ile bağlantılı değildir.
+- **Lisans:** Kod [MIT](LICENSE) altındadır. Microsoft simge görselleri bu lisansın kapsamında değildir.
 
-## Emeği geçenler
+## Kaynaktan derleme
 
-- Rust ile, yalnızca Windows API'leri (`advapi32`, `kernel32`, `shell32`) kullanılarak yazıldı.
-- Simgeler, Microsoft'un resmi Fabric marka simge SVG'lerinden çok çözünürlüklü `.ico` dosyalarına dönüştürüldü.
-- Boş `.docx`, `.xlsx` ve `.pptx` şablonları `python-docx`, `openpyxl` ve `python-pptx` ile üretildi.
+Windows 10/11 ve kararlı bir Rust araç zinciri (1.88 veya üstü) gerekir. Üçüncü taraf crate yoktur.
+
+```powershell
+cargo build --release --locked
+cargo test --release --locked
+.\target\release\office-web-icons.exe install
+```
+
+`target\release` altında `office-web-icons.exe` ve yardımcı `office-web-icons-watch.exe` üretilir. CI her push ve pull request'te biçim denetimi, clippy, testler ve bir smoke test (gerçek kayıt defterine karşı iki kez install, status, uninstall) çalıştırır ve exe'leri artifact olarak yükler.
+
+## Proje
+
+[Katkı](CONTRIBUTING.md) · [Güvenlik politikası](SECURITY.md) · [Değişiklik günlüğü](CHANGELOG.md) · [MIT lisansı](LICENSE)
+
+Rust ile, yalnızca `advapi32`, `kernel32` ve `shell32` Windows API'leri kullanılarak yazıldı. Simgeler Microsoft'un Fabric marka simge SVG'lerinden çok çözünürlüklü `.ico` dosyalarına dönüştürüldü; boş şablonlar `python-docx`, `openpyxl` ve `python-pptx` ile üretildi.

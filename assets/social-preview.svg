@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <rect width="1280" height="640" fill="#150A08"/>
+  <g transform="translate(96 96) scale(0.4375)">
+    <path d="M300 148 H628 L756 276 V876 H300 Z" fill="#F6ECE9"/>
+    <path d="M628 148 V276 H756 Z" fill="#C76F68"/>
+    <circle cx="528" cy="598" r="160" fill="#C76F68"/>
+    <g fill="none" stroke="#F6ECE9" stroke-width="22" stroke-linecap="round">
+      <ellipse cx="528" cy="598" rx="64" ry="160"/>
+      <path d="M368 598 H688"/>
+    </g>
+  </g>
+  <g font-family="Menlo, 'SF Mono', Consolas, monospace" fill="#F6ECE9">
+    <text x="600" y="270" font-size="60" font-weight="700">office-web-icons</text>
+    <text x="600" y="340" font-size="30" fill="#C76F68">Real Office icons on Windows,</text>
+    <text x="600" y="384" font-size="30" fill="#C76F68">no Office install.</text>
+    <text x="600" y="520" font-size="24" opacity="0.7">Rust  |  zero dependencies  |  per-user  |  MIT</text>
+  </g>
+</svg>

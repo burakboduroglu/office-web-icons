@@ -1,0 +1,65 @@
+name: Bug report
+description: Icons, associations, the New menu or the helper behave unexpectedly
+title: 'fix: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For security issues use the private
+        [security advisory](https://github.com/burakboduroglu/office-web-icons/security/advisories/new) form instead.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `office-web-icons.exe status`
+      description: Run it in a terminal and paste the whole output.
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Tool version
+      placeholder: 0.1.0 (see `office-web-icons.exe --version`)
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and default browser
+      placeholder: Windows 11 24H2, Chrome 141
+    validations:
+      required: true
+
+  - type: dropdown
+    id: antivirus
+    attributes:
+      label: Is this an antivirus or SmartScreen detection?
+      options:
+        - 'No'
+        - Yes, SmartScreen
+        - Yes, Microsoft Defender
+        - Yes, another product (name it above)
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+        - label: This is not a security vulnerability.
+          required: true

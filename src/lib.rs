@@ -15,7 +15,6 @@ use std::env;
 use std::ffi::c_void;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 type Hkey = isize;
 
@@ -41,12 +40,15 @@ const SHELLNEW_CACHE_ANCHOR: &str = ".zzz";
 const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const RUN_VALUE: &str = "OfficeWebIconsOrder";
 const WATCHER_EXE: &str = "office-web-icons-watch.exe";
-const WATCH_HIDDEN_VBS: &str = "watch-hidden.vbs";
+// Launcher written by 0.1.0; removed on install/uninstall if it is still around.
+const LEGACY_WATCH_VBS: &str = "watch-hidden.vbs";
 const WATCH_STOP_EVENT: &str = "Local\\OfficeWebIconsWatchStop";
 const WATCH_MUTEX: &str = "Local\\OfficeWebIconsWatchMutex";
 const ERROR_ALREADY_EXISTS: u32 = 183;
 
 const EVENT_MODIFY_STATE: u32 = 0x0002;
+const SYNCHRONIZE: u32 = 0x0010_0000;
+const WAIT_ABANDONED: u32 = 0x80;
 const WAIT_OBJECT_0: u32 = 0;
 const WAIT_FAILED: u32 = 0xFFFF_FFFF;
 const INFINITE: u32 = 0xFFFF_FFFF;
@@ -137,6 +139,8 @@ extern "system" {
 extern "system" {
     fn GetLastError() -> u32;
     fn CreateMutexW(attributes: *const c_void, initial_owner: i32, name: *const u16) -> isize;
+    fn OpenMutexW(access: u32, inherit: i32, name: *const u16) -> isize;
+    fn ExpandEnvironmentStringsW(src: *const u16, dst: *mut u16, size: u32) -> u32;
     fn ReleaseMutex(mutex: isize) -> i32;
     fn CreateEventW(
         attributes: *const c_void,
@@ -271,7 +275,12 @@ fn set_raw(
     }
     let name_w = name.map(wide);
     let name_ptr = name_w.as_ref().map_or(std::ptr::null(), |v| v.as_ptr());
-    let rc = unsafe { RegSetValueExW(h, name_ptr, 0, ty, data.as_ptr(), data.len() as u32) };
+    let data_ptr = if data.is_empty() {
+        std::ptr::null()
+    } else {
+        data.as_ptr()
+    };
+    let rc = unsafe { RegSetValueExW(h, name_ptr, 0, ty, data_ptr, data.len() as u32) };
     unsafe { RegCloseKey(h) };
     if rc != ERROR_SUCCESS {
         return Err(format!(
@@ -338,7 +347,24 @@ fn get_str(root: Hkey, subkey: &str, name: Option<&str>) -> Option<String> {
     let (pairs, _) = buf[..cb as usize].as_chunks::<2>();
     let units: Vec<u16> = pairs.iter().map(|p| u16::from_le_bytes(*p)).collect();
     let len = units.iter().position(|&c| c == 0).unwrap_or(units.len());
-    Some(String::from_utf16_lossy(&units[..len]))
+    let text = String::from_utf16_lossy(&units[..len]);
+    Some(if ty == 2 { expand_env(&text) } else { text })
+}
+
+/// Expands `%VAR%` references of a `REG_EXPAND_SZ` value.
+fn expand_env(s: &str) -> String {
+    let src = wide(s);
+    let needed = unsafe { ExpandEnvironmentStringsW(src.as_ptr(), std::ptr::null_mut(), 0) };
+    if needed == 0 {
+        return s.to_string();
+    }
+    let mut buf = vec![0u16; needed as usize];
+    let written = unsafe { ExpandEnvironmentStringsW(src.as_ptr(), buf.as_mut_ptr(), needed) };
+    if written == 0 || written > needed {
+        return s.to_string();
+    }
+    let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    String::from_utf16_lossy(&buf[..len])
 }
 
 fn key_exists(root: Hkey, subkey: &str) -> bool {
@@ -577,59 +603,47 @@ fn stop_order_watcher() {
             SetEvent(event);
             CloseHandle(event);
         }
-        std::thread::sleep(Duration::from_millis(150));
+        wait_for_watcher_exit();
     }
 }
 
-/// Hidden sign-in launcher for single-exe mode. `wscript.exe` is a GUI-subsystem
-/// host, so launching the console `office-web-icons.exe watch` through it does not
-/// flash a console window at sign-in.
-fn hidden_watch_command(current_exe: &Path) -> Option<String> {
-    let dir = icons_dir()?;
-    let wscript = Path::new(&env::var_os("SystemRoot")?).join("System32\\wscript.exe");
-    if !wscript.is_file() {
-        return None;
+/// The watcher owns `WATCH_MUTEX` for its whole lifetime, so acquiring it means the
+/// watcher has finished and can no longer rewrite the registry.
+fn wait_for_watcher_exit() {
+    let name = wide(WATCH_MUTEX);
+    let mutex = unsafe { OpenMutexW(SYNCHRONIZE, 0, name.as_ptr()) };
+    if mutex == 0 {
+        return;
     }
-    fs::create_dir_all(&dir).ok()?;
-    let vbs_path = dir.join(WATCH_HIDDEN_VBS);
-    let exe_cmd = format!("\"{}\" watch", current_exe.display());
-    let escaped = exe_cmd.replace('"', "\"\"");
-    let script = format!(
-        "Set sh = CreateObject(\"WScript.Shell\")\r\nsh.Run \"{}\", 0, False\r\n",
-        escaped
-    );
-    fs::write(&vbs_path, script).ok()?;
-    Some(format!(
-        "\"{}\" //B //Nologo \"{}\"",
-        wscript.display(),
-        vbs_path.display()
-    ))
+    let waited = unsafe { WaitForSingleObject(mutex, 3000) };
+    if waited == WAIT_OBJECT_0 || waited == WAIT_ABANDONED {
+        unsafe { ReleaseMutex(mutex) };
+    }
+    unsafe { CloseHandle(mutex) };
 }
 
 fn start_order_watcher() {
     stop_order_watcher();
+    if let Some(dir) = icons_dir() {
+        let _ = fs::remove_file(dir.join(LEGACY_WATCH_VBS));
+    }
     let Ok(current_exe) = env::current_exe() else {
         return;
     };
-    let sibling = current_exe.with_file_name(WATCHER_EXE);
-    let (program, args, run_cmd) = if sibling.is_file() {
-        if let Some(dir) = icons_dir() {
-            let _ = fs::remove_file(dir.join(WATCH_HIDDEN_VBS));
-        }
-        (
-            sibling.clone(),
-            Vec::new(),
-            format!("\"{}\"", sibling.display()),
-        )
-    } else {
-        let run_cmd = hidden_watch_command(&current_exe)
-            .unwrap_or_else(|| format!("\"{}\" watch", current_exe.display()));
-        (current_exe.clone(), vec!["watch".to_string()], run_cmd)
-    };
+    let helper = current_exe.with_file_name(WATCHER_EXE);
+    if !helper.is_file() {
+        delete_value(HKEY_CURRENT_USER, RUN_KEY, Some(RUN_VALUE));
+        println!(
+            "[--] {WATCHER_EXE} not found next to this exe; New-menu order keeper not started"
+        );
+        println!("     Put it in the same folder and run install again to keep the order.");
+        return;
+    }
+    let run_cmd = format!("\"{}\"", helper.display());
     if let Err(err) = set_str(HKEY_CURRENT_USER, RUN_KEY, Some(RUN_VALUE), &run_cmd) {
         println!("[--] could not register New-menu order keeper: {err}");
     }
-    match spawn_detached(&program, &args) {
+    match spawn_detached(&helper, &[]) {
         Ok(()) => println!("[ok] New-menu order keeper started (Word, Excel, PowerPoint)"),
         Err(err) => println!("[--] could not start New-menu order keeper: {err}"),
     }
@@ -688,7 +702,7 @@ pub fn run_watcher() {
         };
         if rc != ERROR_SUCCESS {
             let waited = unsafe { WaitForSingleObject(stop, 500) };
-            if waited == WAIT_OBJECT_0 {
+            if waited == WAIT_OBJECT_0 || waited == WAIT_FAILED {
                 break;
             }
             continue;
@@ -713,7 +727,7 @@ pub fn run_watcher() {
                 RegCloseKey(key);
             }
             let waited = unsafe { WaitForSingleObject(stop, 500) };
-            if waited == WAIT_OBJECT_0 {
+            if waited == WAIT_OBJECT_0 || waited == WAIT_FAILED {
                 break;
             }
             continue;
@@ -721,9 +735,10 @@ pub fn run_watcher() {
         let _ = apply_new_menu_order();
         let handles = [event, stop];
         let waited = unsafe { WaitForMultipleObjects(2, handles.as_ptr(), 0, INFINITE) };
+        // Closing the key first cancels the pending notification before its event goes away.
         unsafe {
-            CloseHandle(event);
             RegCloseKey(key);
+            CloseHandle(event);
         }
         if waited == WAIT_OBJECT_0 + 1 || waited == WAIT_FAILED {
             break;
@@ -755,7 +770,12 @@ fn exe_from_command(cmd: &str) -> Option<String> {
             Some(exe.to_string())
         }
     } else {
-        let end = s.find(' ').unwrap_or(s.len());
+        // Unquoted paths may contain spaces: cut after the first ".exe" if there is one.
+        let end = s
+            .to_ascii_lowercase()
+            .find(".exe")
+            .map(|i| i + 4)
+            .unwrap_or_else(|| s.find(' ').unwrap_or(s.len()));
         let exe = &s[..end];
         if exe.is_empty() {
             None
@@ -861,12 +881,14 @@ fn shell_new_is_ours(ext: &str) -> bool {
     value_exists(HKEY_CURRENT_USER, &shell_new_key(ext), SHELLNEW_MARKER)
 }
 
+/// True when another app (per-user or machine-wide, e.g. a real Office install) already
+/// provides a New-menu entry for `ext`. HKCR is the merged HKCU + HKLM view.
 fn shell_new_is_occupied(ext: &str) -> bool {
-    let key = shell_new_key(ext);
+    let key = format!("{ext}\\ShellNew");
     !shell_new_is_ours(ext)
         && ["FileName", "NullFile", "Command", "Data", "Directory"]
             .iter()
-            .any(|value| value_exists(HKEY_CURRENT_USER, &key, value))
+            .any(|value| value_exists(HKEY_CLASSES_ROOT, &key, value))
 }
 
 // ---------------------------------------------------------------------------
@@ -874,6 +896,24 @@ fn shell_new_is_occupied(ext: &str) -> bool {
 // ---------------------------------------------------------------------------
 
 fn install(browser_flag: Option<&str>) -> Result<(), String> {
+    // Validate the opener before anything is written, so a bad --browser leaves no trace.
+    let browser = match browser_flag {
+        Some(b) => {
+            let abs =
+                std::path::absolute(b).map_err(|e| format!("invalid browser path {b}: {e}"))?;
+            if !abs.is_file() {
+                return Err(format!("browser not found: {b}"));
+            }
+            abs.display().to_string()
+        }
+        None => detect_browser().ok_or(
+            "could not detect a web browser; rerun with --browser \"C:\\path\\to\\browser.exe\"",
+        )?,
+    };
+    println!("[ok] Opener: \"{browser}\" \"%1\"");
+
+    let open_cmd = format!("\"{browser}\" \"%1\"");
+
     let dir = icons_dir().ok_or("LOCALAPPDATA is not set")?;
     let templates = dir.join("Templates");
     fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
@@ -889,21 +929,6 @@ fn install(browser_flag: Option<&str>) -> Result<(), String> {
     }
     println!("[ok] Icons written to {}", dir.display());
     println!("[ok] New-menu templates written to {}", templates.display());
-
-    let browser = match browser_flag {
-        Some(b) => {
-            if !Path::new(b).is_file() {
-                return Err(format!("browser not found: {b}"));
-            }
-            b.to_string()
-        }
-        None => detect_browser().ok_or(
-            "could not detect a web browser; rerun with --browser \"C:\\path\\to\\browser.exe\"",
-        )?,
-    };
-    println!("[ok] Opener: \"{browser}\" \"%1\"");
-
-    let open_cmd = format!("\"{browser}\" \"%1\"");
 
     for app in APPS {
         let icon_path = dir.join(app.icon_file).display().to_string();
@@ -998,7 +1023,6 @@ fn install(browser_flag: Option<&str>) -> Result<(), String> {
     } else {
         println!("[--] New menu order will be applied as soon as Explorer's cache exists");
     }
-    start_order_watcher();
 
     let mut pending: Vec<(String, String)> = Vec::new();
     let mut kept_other: Vec<(String, String)> = Vec::new();
@@ -1043,6 +1067,7 @@ fn install(browser_flag: Option<&str>) -> Result<(), String> {
 
     notify_shell();
     println!("[ok] Shell notified ({ready} file type(s) ready)");
+    start_order_watcher();
 
     for (ext, other) in &kept_other {
         println!("[--] {ext:<5} kept its current default ({other})");
@@ -1363,6 +1388,25 @@ mod tests {
         );
         assert_eq!(exe_from_command("").as_deref(), None);
         assert_eq!(exe_from_command("\"\"").as_deref(), None);
+    }
+
+    #[test]
+    fn extracts_exe_from_unquoted_command_with_spaces() {
+        let cmd = "C:\\Program Files\\Mozilla Firefox\\firefox.exe -osint -url %1";
+        assert_eq!(
+            exe_from_command(cmd).as_deref(),
+            Some("C:\\Program Files\\Mozilla Firefox\\firefox.exe")
+        );
+    }
+
+    #[test]
+    fn expands_environment_variables() {
+        let root = env::var("SystemRoot").expect("SystemRoot is set on Windows");
+        assert_eq!(
+            expand_env("%SystemRoot%\\notepad.exe"),
+            format!("{root}\\notepad.exe")
+        );
+        assert_eq!(expand_env("plain"), "plain");
     }
 
     #[test]
