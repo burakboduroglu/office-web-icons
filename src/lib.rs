@@ -8,8 +8,8 @@
 //! Zero dependencies: only the Windows registry API and shell32 are used.
 //!
 //! The library is shared by the CLI binary (`office-web-icons`) and the tiny
-//! sign-in helper (`office-web-icons-watch`) that keeps Explorer's New-menu
-//! order stable.
+//! optional sign-in helper (`office-web-icons-watch`, enabled with
+//! `install --keep-order`) that tries to keep Explorer's New-menu order stable.
 
 use std::env;
 use std::ffi::c_void;
@@ -649,6 +649,18 @@ fn start_order_watcher() {
     }
 }
 
+/// Stops the order keeper and removes everything it registered, including the
+/// cache anchor. Used when `install` runs without `--keep-order`, so switching the
+/// option off also cleans up after an earlier install that had it on.
+fn disable_order_keeper() {
+    stop_order_watcher();
+    delete_value(HKEY_CURRENT_USER, RUN_KEY, Some(RUN_VALUE));
+    if let Some(dir) = icons_dir() {
+        let _ = fs::remove_file(dir.join(LEGACY_WATCH_VBS));
+    }
+    clear_new_menu_order(&[]);
+}
+
 fn watcher_autostart_present() -> bool {
     get_str(HKEY_CURRENT_USER, RUN_KEY, Some(RUN_VALUE))
         .is_some_and(|value| !value.trim().is_empty())
@@ -895,7 +907,7 @@ fn shell_new_is_occupied(ext: &str) -> bool {
 // Commands
 // ---------------------------------------------------------------------------
 
-fn install(browser_flag: Option<&str>) -> Result<(), String> {
+fn install(browser_flag: Option<&str>, keep_order: bool) -> Result<(), String> {
     // Validate the opener before anything is written, so a bad --browser leaves no trace.
     let browser = match browser_flag {
         Some(b) => {
@@ -1018,10 +1030,14 @@ fn install(browser_flag: Option<&str>) -> Result<(), String> {
         println!("[--] {ext} already has a New menu entry; left unchanged");
     }
 
-    if apply_new_menu_order() {
-        println!("[ok] New menu order set: Word, Excel, PowerPoint");
+    if keep_order {
+        if apply_new_menu_order() {
+            println!("[ok] New menu order set: Word, Excel, PowerPoint");
+        } else {
+            println!("[--] New menu order will be applied as soon as Explorer's cache exists");
+        }
     } else {
-        println!("[--] New menu order will be applied as soon as Explorer's cache exists");
+        disable_order_keeper();
     }
 
     let mut pending: Vec<(String, String)> = Vec::new();
@@ -1067,7 +1083,9 @@ fn install(browser_flag: Option<&str>) -> Result<(), String> {
 
     notify_shell();
     println!("[ok] Shell notified ({ready} file type(s) ready)");
-    start_order_watcher();
+    if keep_order {
+        start_order_watcher();
+    }
 
     for (ext, other) in &kept_other {
         println!("[--] {ext:<5} kept its current default ({other})");
@@ -1250,6 +1268,13 @@ fn status() {
         APPS.len()
     );
 
+    let running = watcher_running();
+    let autostart = watcher_autostart_present();
+    if !running && !autostart {
+        println!("[ok] New-menu order keeper: off (optional, enable with install --keep-order)");
+        return;
+    }
+
     let order_ready = is_order_applied();
     let order_tag = if order_ready { "[ok]" } else { "[--]" };
     if order_ready {
@@ -1258,8 +1283,6 @@ fn status() {
         println!("{order_tag} New menu order: not applied yet");
     }
 
-    let running = watcher_running();
-    let autostart = watcher_autostart_present();
     let keeper_tag = if running && autostart { "[ok]" } else { "[--]" };
     let mut keeper_state = if running {
         "running".to_string()
@@ -1281,7 +1304,7 @@ fn print_help() {
     println!("ones can be created from the right-click New menu.");
     println!();
     println!("USAGE:");
-    println!("    office-web-icons install [--browser <path>]");
+    println!("    office-web-icons install [--browser <path>] [--keep-order]");
     println!("    office-web-icons uninstall");
     println!("    office-web-icons status");
     println!("    office-web-icons --help | --version");
@@ -1293,13 +1316,16 @@ fn print_help() {
     println!();
     println!("OPTIONS:");
     println!("    --browser <path>   Browser used to open files (default: your default browser)");
+    println!(
+        "    --keep-order       Experimental: also run a small background helper that keeps the"
+    );
+    println!("                       New menu ordered Word, Excel, PowerPoint (starts at sign-in)");
     println!();
     println!("NOTES:");
     println!("    Nothing is installed system-wide; everything lives in HKCU and");
     println!("    %LOCALAPPDATA%\\OfficeWebIcons.");
     println!("    Adds Word, Excel and PowerPoint to Explorer's right-click New menu.");
-    println!("    Starts a tiny background helper that keeps the New-menu order as");
-    println!("    Word, Excel, PowerPoint (also starts at sign-in; uninstall removes it).");
+    println!("    No background process runs unless you pass --keep-order (uninstall removes it).");
     println!("    Windows protects an existing default app. If a file type is locked to");
     println!("    another app, do this once per type: right-click a file -> Open with ->");
     println!("    Choose another app -> \"<App> (Web)\" -> Always.");
@@ -1315,6 +1341,7 @@ pub fn run() {
     let result = match args[0].as_str() {
         "install" => {
             let mut browser: Option<String> = None;
+            let mut keep_order = false;
             let mut i = 1;
             while i < args.len() {
                 let arg = &args[i];
@@ -1328,12 +1355,15 @@ pub fn run() {
                 } else if let Some(value) = arg.strip_prefix("--browser=") {
                     browser = Some(value.to_string());
                     i += 1;
+                } else if arg == "--keep-order" {
+                    keep_order = true;
+                    i += 1;
                 } else {
                     eprintln!("error: unknown option {arg}");
                     std::process::exit(2);
                 }
             }
-            install(browser.as_deref())
+            install(browser.as_deref(), keep_order)
         }
         "uninstall" => uninstall(),
         "watch" => {

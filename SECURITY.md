@@ -10,8 +10,9 @@ maintenance branches.
 `office-web-icons` runs without administrator rights and only writes to the
 current user's profile: `HKCU` registry keys and `%LOCALAPPDATA%\OfficeWebIcons`.
 It does not use the network, does not touch `UserChoice` / `UserChoiceLatest`,
-and does not install services or drivers. It does register a per-user sign-in
-entry (`HKCU\...\Run\OfficeWebIconsOrder`) for its New-menu order keeper, and
+and does not install services or drivers. By default nothing runs in the background. Only the opt-in
+`install --keep-order` mode registers a per-user sign-in entry
+(`HKCU\...\Run\OfficeWebIconsOrder`) for its New-menu order keeper, and
 `uninstall` removes it.
 
 ## Reporting a vulnerability
