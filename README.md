@@ -44,7 +44,7 @@ Without desktop Office, Windows has no idea what a `.docx`, `.xlsx` or `.pptx` f
 | **Per-user, no admin** | Everything is under `HKCU` and your profile. Nothing system-wide, no services, no drivers. |
 | **Browser stays the opener** | Three small handlers (Word (Web), Excel (Web), PowerPoint (Web)) launch your browser with the file. |
 | **Right-click New menu** | Adds Word Document, Excel Worksheet and PowerPoint Presentation, creating real blank Office files. Existing entries from other apps are left alone. |
-| **Stable menu order** | A tiny helper keeps the entries ordered Word, Excel, PowerPoint when Explorer rebuilds its cache. |
+| **No background process** | Nothing keeps running by default. An experimental, opt-in helper (`install --keep-order`) can try to keep the New menu ordered Word, Excel, PowerPoint. |
 | **Never touches protected keys** | Windows' `UserChoice` default-app keys are not modified. The one manual step is explained below. |
 | **Clean uninstall** | `uninstall` removes everything it created; CI asserts this on a real Windows runner. |
 | **Verifiable downloads** | Releases ship with `SHA256SUMS.txt` and GitHub build provenance attestations. |
@@ -57,7 +57,7 @@ Download `office-web-icons-windows-x64.zip` from the [latest release](../../rele
 .\office-web-icons.exe install
 ```
 
-Keep `office-web-icons-watch.exe` next to the main exe. It is the helper that keeps the New-menu order; without it, everything else still works but `install` tells you the order keeper was not started. If you move the files later, run `install` again from the new location.
+Nothing runs in the background by default. `office-web-icons-watch.exe` is only used by the optional `--keep-order` mode (see [Right-click New menu](#right-click-new-menu)) and has to sit next to the main exe. If you move the files later, run `install` again from the new location.
 
 ### Usage
 
@@ -66,6 +66,7 @@ office-web-icons.exe install
 office-web-icons.exe status
 office-web-icons.exe uninstall
 office-web-icons.exe install --browser "C:\Program Files\Mozilla Firefox\firefox.exe"
+office-web-icons.exe install --keep-order     # experimental, see below
 ```
 
 `install` detects your default browser automatically; use `--browser <path>` to open Office files in a different one.
@@ -83,8 +84,7 @@ office-web-icons 0.1.1
       .pptx ours
       .ppt  ours
 [ok] New menu entries: 3/3 (Word, Excel, PowerPoint)
-[ok] New menu order: Word, Excel, PowerPoint
-[ok] New-menu order keeper: running, starts at sign-in
+[ok] New-menu order keeper: off (optional, enable with install --keep-order)
 ```
 
 Press **F5** in File Explorer if an icon has not refreshed yet.
@@ -128,7 +128,7 @@ Do this once per locked type: right-click a `.docx` file, choose **Open with**, 
 
 The blank files live in `%LOCALAPPDATA%\OfficeWebIcons\Templates`. If a file type already has a `ShellNew` entry that this tool did not create (including a machine-wide one from a real Office install), it is left alone.
 
-Windows keeps the New menu in a disposable cache and periodically rebuilds it alphabetically, which would sort the extensions `.docx`, `.pptx`, `.xlsx`. The helper watches that cache and, whenever Explorer rebuilds it, rewrites it to `.zzz`, `.docx`, `.xlsx`, `.pptx`, then the remaining entries. The unused `.zzz` anchor is ignored by the menu but makes Explorer place its built-in **Text Document** entry before Word. The helper sits idle on a registry change notification (no polling, a few MB of RAM), starts at sign-in through `HKCU\...\Run\OfficeWebIconsOrder`, and exits when `uninstall` signals it.
+By default Windows decides the order of the entries, and it sorts them by extension (Word, PowerPoint, Text Document, Excel). The experimental, opt-in `install --keep-order` mode starts a tiny helper (`office-web-icons-watch.exe`, registered at sign-in under `HKCU\...\Run\OfficeWebIconsOrder`) that rewrites Explorer's disposable New-menu cache to `.zzz`, `.docx`, `.xlsx`, `.pptx` whenever Explorer rebuilds it. **On Windows 11 build 26300 this had no visible effect**: Explorer rebuilt the cache alphabetically when the menu first opened and kept drawing the menu from its in-memory copy. That is why it is off by default; a plain `install` switches it off again and removes its entries.
 
 ## Uninstall
 
@@ -151,15 +151,16 @@ If you had chosen **Word (Web)** (or Excel / PowerPoint) as the default, Windows
 | `HKCU\Software\RegisteredApplications` | Lists the three "(Web)" apps in Windows' default-app pickers |
 | `HKCU\Software\Classes\.<ext>` + `OpenWithProgids` | Associates each extension and exposes the handler in "Open with" |
 | `HKCU\Software\Classes\.docx/.xlsx/.pptx\ShellNew` | `FileName` pointing at the template, plus an `OfficeWebIcons=1` marker |
-| `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Discardable\PostSetup\ShellNew\Classes` | Explorer's disposable New-menu cache, kept in the order `.zzz`, `.docx`, `.xlsx`, `.pptx`, then the rest |
-| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\OfficeWebIconsOrder` | Starts the order-keeper helper at sign-in |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Discardable\PostSetup\ShellNew\Classes` | Only with `--keep-order`: Explorer's disposable New-menu cache, rewritten to `.zzz`, `.docx`, `.xlsx`, `.pptx`, then the rest |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\OfficeWebIconsOrder` | Only with `--keep-order`: starts the order-keeper helper at sign-in |
 
 `install` and `uninstall` call `SHChangeNotify(SHCNE_ASSOCCHANGED)` so Explorer picks up the changes. Only the three `ShellNew` keys carrying this tool's marker are removed on uninstall.
 
 ## Good to know
 
 - **Platform:** Windows 10 / 11 x64.
-- **What it does not do:** it does not install Office, render or edit documents, or change how a file opens. It launches your browser with the file path, so what you see depends on what your browser (or a browser extension or web app) does with Office files. It fixes icons, associations and the New menu.
+- **Opening files:** the tool launches your browser with the file path and nothing more. On Windows 11 with Microsoft Edge (tested on build 26300) a local `.docx` is **downloaded, not displayed**, because Edge has no built-in Office viewer. To see the content in the browser you need a browser extension or web app that can render Office files (for example Google's Office Editing extension for Chrome).
+- **What it does not do:** it does not install Office, render or edit documents, or change how a file opens. It fixes icons, associations and the New menu.
 - **Browsers:** auto-detection follows your default `http`/`https` handler. Chrome, Edge, Firefox, Brave, Vivaldi, Opera, Yandex, Waterfox and LibreWolf are recognised; `--browser` accepts any executable.
 - **Icons:** the Word, Excel and PowerPoint artwork comes from Microsoft's Fabric brand icon set and remains a trademark of Microsoft. This project is unofficial and not affiliated with Microsoft.
 - **License:** code under [MIT](LICENSE). The Microsoft icon artwork is not covered by it.

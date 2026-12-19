@@ -44,7 +44,7 @@ Masaüstü Office yüklü değilse Windows `.docx`, `.xlsx` ve `.pptx` dosyalar�
 | **Kullanıcı bazında, yönetici yok** | Her şey `HKCU` ve profilinizde durur. Sistem genelinde değişiklik, servis ya da sürücü yoktur. |
 | **Tarayıcı açıcı olarak kalır** | Üç küçük işleyici (Word (Web), Excel (Web), PowerPoint (Web)) dosyayı tarayıcınızla açar. |
 | **Sağ tık Yeni menüsü** | Word Document, Excel Worksheet ve PowerPoint Presentation girdilerini ekler; gerçek, boş Office dosyaları oluşturur. Başka uygulamaların girdilerine dokunulmaz. |
-| **Kararlı menü sırası** | Küçük bir yardımcı, Explorer önbelleği yeniden kurduğunda sırayı Word, Excel, PowerPoint olarak korur. |
+| **Arka plan süreci yok** | Varsayılan olarak hiçbir şey arka planda çalışmaz. Deneysel ve isteğe bağlı bir yardımcı (`install --keep-order`) Yeni menüsünü Word, Excel, PowerPoint sırasında tutmayı dener. |
 | **Korumalı anahtarlara dokunmaz** | Windows'un `UserChoice` varsayılan uygulama anahtarları değiştirilmez. Tek elle adım aşağıda anlatılıyor. |
 | **Temiz kaldırma** | `uninstall` oluşturduğu her şeyi siler; CI bunu gerçek bir Windows runner'ında doğrular. |
 | **Doğrulanabilir indirmeler** | Sürümler `SHA256SUMS.txt` ve GitHub build provenance attestation ile gelir. |
@@ -57,7 +57,7 @@ Masaüstü Office yüklü değilse Windows `.docx`, `.xlsx` ve `.pptx` dosyalar�
 .\office-web-icons.exe install
 ```
 
-`office-web-icons-watch.exe` dosyasını ana exe'nin yanında tutun. Yeni menü sırasını koruyan yardımcı odur; yoksa diğer her şey çalışır ama `install` sıra koruyucunun başlatılmadığını söyler. Dosyaları sonradan taşırsanız `install` komutunu yeni konumdan tekrar çalıştırın.
+Varsayılan olarak arka planda hiçbir şey çalışmaz. `office-web-icons-watch.exe` yalnızca isteğe bağlı `--keep-order` kipinde kullanılır ([Sağ tık Yeni menüsü](#sağ-tık-yeni-menüsü)) ve ana exe'nin yanında durmalıdır. Dosyaları sonradan taşırsanız `install` komutunu yeni konumdan tekrar çalıştırın.
 
 ### Kullanım
 
@@ -66,6 +66,7 @@ office-web-icons.exe install
 office-web-icons.exe status
 office-web-icons.exe uninstall
 office-web-icons.exe install --browser "C:\Program Files\Mozilla Firefox\firefox.exe"
+office-web-icons.exe install --keep-order     # deneysel, aşağıya bakın
 ```
 
 `install` varsayılan tarayıcıyı otomatik bulur; Office dosyalarını farklı bir tarayıcıda açmak için `--browser <yol>` kullanın.
@@ -83,8 +84,7 @@ office-web-icons 0.1.1
       .pptx ours
       .ppt  ours
 [ok] New menu entries: 3/3 (Word, Excel, PowerPoint)
-[ok] New menu order: Word, Excel, PowerPoint
-[ok] New-menu order keeper: running, starts at sign-in
+[ok] New-menu order keeper: off (optional, enable with install --keep-order)
 ```
 
 Simge hemen yenilenmediyse Dosya Gezgini'nde **F5**'e basın.
@@ -128,7 +128,7 @@ Kilitli her tür için bir kez yapın: `.docx` dosyasına sağ tıklayın, **Bir
 
 Boş dosyalar `%LOCALAPPDATA%\OfficeWebIcons\Templates` klasöründe durur. Bir dosya türünde bu araç tarafından oluşturulmamış bir `ShellNew` girdisi zaten varsa (gerçek bir Office kurulumunun makine geneli girdisi dahil) ona dokunulmaz.
 
-Windows Yeni menüsünü tek kullanımlık bir önbellekte tutar ve bunu zaman zaman alfabetik yeniden kurar; bu da uzantıları `.docx`, `.pptx`, `.xlsx` sırasına sokar. Yardımcı bu önbelleği izler ve Explorer yeniden kurduğunda değeri `.zzz`, `.docx`, `.xlsx`, `.pptx` ve kalan girdiler sırasıyla yeniden yazar. Menüde görünmeyen `.zzz` çapası, Explorer'ın yerleşik **Metin Belgesi** girdisini Word'ün önünde tutar. Yardımcı kayıt defteri bildirimini bekleyerek boşta durur (yoklama yok, birkaç MB RAM), oturum açılışında `HKCU\...\Run\OfficeWebIconsOrder` ile başlar ve `uninstall` sinyal verince çıkar.
+Varsayılan olarak girdilerin sırasına Windows karar verir ve uzantıya göre sıralar (Word, PowerPoint, Metin Belgesi, Excel). Deneysel ve isteğe bağlı `install --keep-order` kipi küçük bir yardımcı (`office-web-icons-watch.exe`, oturum açılışında `HKCU\...\Run\OfficeWebIconsOrder` ile başlar) çalıştırır; Explorer Yeni menü önbelleğini her yeniden kurduğunda değeri `.zzz`, `.docx`, `.xlsx`, `.pptx` olarak yeniden yazar. **Windows 11 build 26300'de bunun gözle görülür bir etkisi olmadı**: Explorer menü ilk açıldığında önbelleği alfabetik yeniden kurdu ve menüyü kendi bellek kopyasından çizmeyi sürdürdü. Bu yüzden varsayılan olarak kapalıdır; düz bir `install` onu tekrar kapatır ve girdilerini siler.
 
 ## Kaldırma
 
@@ -151,15 +151,16 @@ Yardımcıyı durdurur, oturum açılış kaydını siler, Yeni menü önbelleğ
 | `HKCU\Software\RegisteredApplications` | Üç "(Web)" uygulamasını Windows'un varsayılan uygulama listelerinde gösterir |
 | `HKCU\Software\Classes\.<uzantı>` + `OpenWithProgids` | Uzantıyı ilişkilendirir, işleyiciyi "Birlikte aç" listesinde gösterir |
 | `HKCU\Software\Classes\.docx/.xlsx/.pptx\ShellNew` | Şablona işaret eden `FileName` ve `OfficeWebIcons=1` işaretçisi |
-| `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Discardable\PostSetup\ShellNew\Classes` | Explorer'ın tek kullanımlık Yeni menü önbelleği; `.zzz`, `.docx`, `.xlsx`, `.pptx` ve sonra kalanlar sırasıyla tutulur |
-| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\OfficeWebIconsOrder` | Sıra koruyucu yardımcıyı oturum açılışında başlatır |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Discardable\PostSetup\ShellNew\Classes` | Yalnızca `--keep-order` ile: Explorer'ın tek kullanımlık Yeni menü önbelleği; `.zzz`, `.docx`, `.xlsx`, `.pptx` ve sonra kalanlar sırasıyla yazılır |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\OfficeWebIconsOrder` | Yalnızca `--keep-order` ile: sıra koruyucu yardımcıyı oturum açılışında başlatır |
 
 `install` ve `uninstall`, Explorer'ın değişiklikleri alması için `SHChangeNotify(SHCNE_ASSOCCHANGED)` çağırır. Kaldırmada yalnızca bu aracın işaretçisini taşıyan üç `ShellNew` anahtarı silinir.
 
 ## Bilinmesi iyi olanlar
 
 - **Platform:** Windows 10 / 11 x64.
-- **Ne yapmaz:** Office kurmaz, belge göstermez veya düzenlemez, dosyanın açılış şeklini değiştirmez. Tarayıcınızı dosya yoluyla başlatır; yani ne göreceğiniz tarayıcınızın (veya bir tarayıcı eklentisi ya da web uygulamasının) Office dosyalarıyla ne yaptığına bağlıdır. Simgeleri, ilişkilendirmeleri ve Yeni menüsünü düzeltir.
+- **Dosyaları açma:** Araç tarayıcınızı yalnızca dosya yoluyla başlatır. Windows 11'de Microsoft Edge ile (build 26300'de denendi) yerel bir `.docx` **gösterilmez, indirilir**, çünkü Edge'in yerleşik bir Office görüntüleyicisi yoktur. İçeriği tarayıcıda görmek için Office dosyalarını gösterebilen bir tarayıcı eklentisi ya da web uygulaması gerekir (örneğin Chrome için Google'ın Office Editing eklentisi).
+- **Ne yapmaz:** Office kurmaz, belge göstermez veya düzenlemez, dosyanın açılış şeklini değiştirmez. Simgeleri, ilişkilendirmeleri ve Yeni menüsünü düzeltir.
 - **Tarayıcılar:** Otomatik algılama varsayılan `http`/`https` işleyicinizi izler. Chrome, Edge, Firefox, Brave, Vivaldi, Opera, Yandex, Waterfox ve LibreWolf tanınır; `--browser` herhangi bir exe'yi kabul eder.
 - **Simgeler:** Word, Excel ve PowerPoint görselleri Microsoft'un Fabric marka simge setinden gelir ve Microsoft'un ticari markası olarak kalır. Bu proje resmi değildir ve Microsoft ile bağlantılı değildir.
 - **Lisans:** Kod [MIT](LICENSE) altındadır. Microsoft simge görselleri bu lisansın kapsamında değildir.

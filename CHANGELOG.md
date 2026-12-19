@@ -6,6 +6,17 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The New-menu order keeper is now **opt-in** (`install --keep-order`). Testing on
+  a real Windows 11 build (26300, ARM) showed Explorer rebuilds the cache
+  alphabetically on the first menu open and draws the menu from memory, so the
+  helper had no visible effect. By default no background process or `Run` entry
+  is created any more; a plain `install` also switches an earlier keeper off.
+- README documents that Edge downloads a local `.docx` instead of displaying it,
+  and that an Office-capable browser extension or web app is needed to see content.
+- The CI smoke test covers both the default install and `--keep-order`.
+
 ## [0.1.1] - 2026-12-19
 
 ### Added
