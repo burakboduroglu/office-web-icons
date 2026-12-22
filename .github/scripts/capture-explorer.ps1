@@ -59,17 +59,21 @@ try {
     } else {
         Write-Host '::warning::Explorer window not found; capturing the screen as it is'
     }
-    Start-Sleep -Seconds 8
+    # Explorer applies the icon size a few seconds after the window shows; capture too early
+    # and the icons are still small.
+    Start-Sleep -Seconds 15
     Save-Screen 'explorer-icons.png'
 
-    # Best effort: right-click empty folder space, then "w" opens the New submenu (English UI).
+    # Best effort: right-click empty folder space, then open the New submenu from the keyboard.
+    # The Windows 11 context menu has no letter accelerators; New is its fourth item
+    # (View, Sort by, Group by, New).
     if ($window) {
         $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
         [Native.User32]::SetCursorPos([int]($screen.Width / 2), [int]($screen.Height * 0.6)) | Out-Null
         [Native.User32]::mouse_event(0x0008, 0, 0, 0, [System.UIntPtr]::Zero) # right button down
         [Native.User32]::mouse_event(0x0010, 0, 0, 0, [System.UIntPtr]::Zero) # right button up
         Start-Sleep -Seconds 3
-        [System.Windows.Forms.SendKeys]::SendWait('w')
+        [System.Windows.Forms.SendKeys]::SendWait('{DOWN 4}{RIGHT}')
         Start-Sleep -Seconds 3
         Save-Screen 'explorer-new-menu.png'
         [System.Windows.Forms.SendKeys]::SendWait('{ESC}{ESC}')
