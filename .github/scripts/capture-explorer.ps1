@@ -27,6 +27,15 @@ function Save-Screen($name) {
     }
 }
 
+# Right-clicks empty folder space below the icons.
+function Open-ContextMenu {
+    $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    [Native.User32]::SetCursorPos([int]($screen.Width / 2), [int]($screen.Height * 0.6)) | Out-Null
+    [Native.User32]::mouse_event(0x0008, 0, 0, 0, [System.UIntPtr]::Zero) # right button down
+    [Native.User32]::mouse_event(0x0010, 0, 0, 0, [System.UIntPtr]::Zero) # right button up
+    Start-Sleep -Seconds 3
+}
+
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $samples = Join-Path $env:RUNNER_TEMP 'office-samples'
 New-Item -ItemType Directory -Force $samples | Out-Null
@@ -59,21 +68,22 @@ try {
     } else {
         Write-Host '::warning::Explorer window not found; capturing the screen as it is'
     }
-    # Explorer applies the icon size a few seconds after the window shows; capture too early
-    # and the icons are still small.
-    Start-Sleep -Seconds 15
+    Start-Sleep -Seconds 5
+    # Explorer only repaints at the new icon size after some interaction, so open and close
+    # a context menu first, or the icons in the shot stay small.
+    if ($window) {
+        Open-ContextMenu
+        [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+        Start-Sleep -Seconds 2
+    }
     Save-Screen 'explorer-icons.png'
 
     # Best effort: right-click empty folder space, then open the New submenu from the keyboard.
     # The Windows 11 context menu has no letter accelerators; New is its fourth item
-    # (View, Sort by, Group by, New).
+    # (View, Sort by, Group by, New); the first Down already lands on Sort by.
     if ($window) {
-        $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-        [Native.User32]::SetCursorPos([int]($screen.Width / 2), [int]($screen.Height * 0.6)) | Out-Null
-        [Native.User32]::mouse_event(0x0008, 0, 0, 0, [System.UIntPtr]::Zero) # right button down
-        [Native.User32]::mouse_event(0x0010, 0, 0, 0, [System.UIntPtr]::Zero) # right button up
-        Start-Sleep -Seconds 3
-        [System.Windows.Forms.SendKeys]::SendWait('{DOWN 4}{RIGHT}')
+        Open-ContextMenu
+        [System.Windows.Forms.SendKeys]::SendWait('{DOWN 3}{RIGHT}')
         Start-Sleep -Seconds 3
         Save-Screen 'explorer-new-menu.png'
         [System.Windows.Forms.SendKeys]::SendWait('{ESC}{ESC}')
