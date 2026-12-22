@@ -1,9 +1,19 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - "v*"
+  # Called by release-please.yml once it has created the tag and the release.
+  # A manual run rebuilds and re-attaches the assets of an existing release.
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build and attach assets to
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -15,6 +25,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -46,12 +58,11 @@ jobs:
             office-web-icons-watch.exe
             office-web-icons-windows-x64.zip
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            office-web-icons-windows-x64.zip
-            office-web-icons.exe
-            office-web-icons-watch.exe
-            SHA256SUMS.txt
-          generate_release_notes: true
+      # release-please already created the release and wrote its notes.
+      - name: Upload the release assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release upload $env:TAG office-web-icons-windows-x64.zip office-web-icons.exe office-web-icons-watch.exe SHA256SUMS.txt --clobber

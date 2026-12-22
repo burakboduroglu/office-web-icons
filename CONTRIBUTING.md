@@ -33,10 +33,16 @@ tests on Windows.
 
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `refactor:`),
   imperative mood, subject under about 72 characters, no emoji.
-- Keep commits small and reviewable, and add a line to `CHANGELOG.md` under
-  `Unreleased` for user-visible changes.
+- Keep commits small and reviewable. Do not edit `CHANGELOG.md` or the version
+  by hand; release-please writes both from the commit messages.
 - Changes to what `install` writes must be mirrored by `uninstall`, `status`,
   the README "How it works" table and the CI smoke test.
+
+## Releasing
+
+release-please keeps a release pull request open against `main`. Merging it
+creates the tag and the GitHub release; the `Release` workflow then builds the
+executables, attests them and attaches them with `SHA256SUMS.txt`.
 
 The icon artwork is Microsoft's and is not covered by the MIT license; see the
 README.
