@@ -11,6 +11,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/burakboduroglu/office-web-icons/ci.yml?branch=main&label=ci&style=flat-square)](https://github.com/burakboduroglu/office-web-icons/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/burakboduroglu/office-web-icons?style=flat-square)](https://github.com/burakboduroglu/office-web-icons/releases/latest)
 [![Lisans](https://img.shields.io/github/license/burakboduroglu/office-web-icons?style=flat-square)](LICENSE)
+[![Son commit](https://img.shields.io/github/last-commit/burakboduroglu/office-web-icons?style=flat-square)](https://github.com/burakboduroglu/office-web-icons/commits/main)
 
 ![Rust](https://img.shields.io/badge/Rust-s%C4%B1f%C4%B1r_ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-000?style=flat-square&logo=rust)
 ![Windows](https://img.shields.io/badge/Windows-10_%7C_11_x64-000?style=flat-square&logo=windows)
@@ -72,7 +73,7 @@ office-web-icons.exe install --keep-order     # deneysel, aşağıya bakın
 `install` varsayılan tarayıcıyı otomatik bulur; Office dosyalarını farklı bir tarayıcıda açmak için `--browser <yol>` kullanın.
 
 ```text
-office-web-icons 0.1.1
+office-web-icons 0.1.2
 [ok] icon folder: C:\Users\you\AppData\Local\OfficeWebIcons (3/3 icons, 3/3 templates)
 [ok] Word (Web) (WordWeb.Document)
       .docx ours (user choice)
@@ -177,8 +178,16 @@ cargo test --release --locked
 
 `target\release` altında `office-web-icons.exe` ve yardımcı `office-web-icons-watch.exe` üretilir. CI her push ve pull request'te biçim denetimi, clippy, testler ve bir smoke test (gerçek kayıt defterine karşı iki kez install, status, uninstall) çalıştırır ve exe'leri artifact olarak yükler.
 
-## Proje
-
-[Katkı](CONTRIBUTING.md) · [Güvenlik politikası](SECURITY.md) · [Değişiklik günlüğü](CHANGELOG.md) · [MIT lisansı](LICENSE)
-
 Rust ile, yalnızca `advapi32`, `kernel32` ve `shell32` Windows API'leri kullanılarak yazıldı. Simgeler Microsoft'un Fabric marka simge SVG'lerinden çok çözünürlüklü `.ico` dosyalarına dönüştürüldü; boş şablonlar `python-docx`, `openpyxl` ve `python-pptx` ile üretildi.
+
+## Katkı
+
+[Katkı rehberi](CONTRIBUTING.md) · [Davranış kuralları](CODE_OF_CONDUCT.md) · [Güvenlik politikası](SECURITY.md) · [Değişiklik günlüğü](CHANGELOG.md)
+
+## Lisans
+
+[MIT lisansı](LICENSE) altında yayınlanmıştır. Microsoft simge görselleri bu lisansın kapsamında değildir.
+
+<div align="center">
+<sub>Built by <a href="https://github.com/burakboduroglu">Burak Boduroğlu</a></sub>
+</div>
