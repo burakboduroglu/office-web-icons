@@ -104,6 +104,26 @@ jobs:
           Assert ($null -eq (Get-Process office-web-icons-watch -ErrorAction SilentlyContinue)) "order keeper stopped after --keep-order"
           Assert (-not (Test-Path $data)) "data folder removed after --keep-order"
 
+      # Visual check of the icons without a Windows machine. The smoke test above
+      # is the real gate, so a screenshot problem must not fail the job.
+      - name: Capture Explorer screenshots
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 5
+        run: >-
+          ./.github/scripts/capture-explorer.ps1
+          -Exe (Resolve-Path target/release/office-web-icons.exe).Path
+          -OutDir "$env:RUNNER_TEMP\screenshots"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: explorer-screenshots
+          path: ${{ runner.temp }}/screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload executables
         uses: actions/upload-artifact@v7
         with:
