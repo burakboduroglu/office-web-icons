@@ -11,6 +11,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/burakboduroglu/office-web-icons/ci.yml?branch=main&label=ci&style=flat-square)](https://github.com/burakboduroglu/office-web-icons/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/burakboduroglu/office-web-icons?style=flat-square)](https://github.com/burakboduroglu/office-web-icons/releases/latest)
 [![License](https://img.shields.io/github/license/burakboduroglu/office-web-icons?style=flat-square)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/burakboduroglu/office-web-icons?style=flat-square)](https://github.com/burakboduroglu/office-web-icons/commits/main)
 
 ![Rust](https://img.shields.io/badge/Rust-zero_dependencies-000?style=flat-square&logo=rust)
 ![Windows](https://img.shields.io/badge/Windows-10_%7C_11_x64-000?style=flat-square&logo=windows)
@@ -72,7 +73,7 @@ office-web-icons.exe install --keep-order     # experimental, see below
 `install` detects your default browser automatically; use `--browser <path>` to open Office files in a different one.
 
 ```text
-office-web-icons 0.1.1
+office-web-icons 0.1.2
 [ok] icon folder: C:\Users\you\AppData\Local\OfficeWebIcons (3/3 icons, 3/3 templates)
 [ok] Word (Web) (WordWeb.Document)
       .docx ours (user choice)
@@ -177,8 +178,16 @@ cargo test --release --locked
 
 This produces `office-web-icons.exe` and the helper `office-web-icons-watch.exe` in `target\release`. CI runs formatting, clippy, the tests and a smoke test (install twice, status, uninstall against the real registry) on every push and pull request, and uploads the executables as an artifact.
 
-## Project
-
-[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
-
 Built with Rust and only the Windows APIs `advapi32`, `kernel32` and `shell32`. Icons were rendered from Microsoft's Fabric brand icon SVGs into multi-resolution `.ico` files; the blank templates were generated with `python-docx`, `openpyxl` and `python-pptx`.
+
+## Contributing
+
+[Contributing guide](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+## License
+
+Released under the [MIT License](LICENSE). The Microsoft icon artwork is not covered by it.
+
+<div align="center">
+<sub>Built by <a href="https://github.com/burakboduroglu">Burak Boduroğlu</a></sub>
+</div>
